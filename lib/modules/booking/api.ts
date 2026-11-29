@@ -6,7 +6,7 @@ export type BookingStatus = 'PENDING_PAYMENT' | 'CONFIRMED' | 'CANCELLED' | 'EXP
 export type Booking = {
   id: string; code: string; hotelName: string; roomName: string; ratePlanName: string
   checkIn: string; checkOut: string; rooms: number; adults: number; amount: number
-  refundable: boolean; status: BookingStatus; note: string | null
+  refundable: boolean; status: BookingStatus; note: string | null; paymentMethod: PaymentMethod | null
 }
 export type WalletEntry = { id: string; kind: 'TOPUP' | 'PAYMENT' | 'REFUND'; amount: number; description: string; createdAt: string }
 export type Account = { customer: Customer; bookings: Booking[]; transactions: WalletEntry[] }

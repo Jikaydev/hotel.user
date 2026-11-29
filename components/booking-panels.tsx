@@ -65,7 +65,7 @@ export function CheckoutDialog({ choice, customerId, balance, onClose, onChanged
   const [booking, setBooking] = useState<Booking | null>(null)
   const short = method === 'WALLET' ? Math.max(0, total - balance) : 0
   // Còn phòng thì mới cho bấm thanh toán lại.
-  const closed = problem?.code === 'SOLD_OUT' || problem?.code === 'NOT_PAYABLE'
+  const closed = problem?.code === 'SOLD_OUT' || problem?.code === 'NOT_PAYABLE' || problem?.code === 'HOTEL_INACTIVE'
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true)
@@ -107,7 +107,7 @@ export function CheckoutDialog({ choice, customerId, balance, onClose, onChanged
     {booking ? <div className="booking-success">
       <span className="success-mark"><Check size={30} /></span><h3>Thanh toán thành công</h3><p>Mã đặt phòng của bạn</p><strong className="booking-code">{booking.code}</strong>
       <div className="success-summary"><span>{booking.hotelName} · {booking.roomName}</span><span>{stayText(choice)}</span><span>{formatMoney(booking.amount)}</span></div>
-      <p className="demo-disclaimer">Giao dịch mô phỏng: không thu tiền thật. Phòng đã được trừ trong hệ thống.</p>
+      <p className="demo-disclaimer">Phòng đã được giữ cho bạn. Giai đoạn thử nghiệm: chưa thu tiền thật.</p>
       <button className="panel-primary" onClick={onClose}>Hoàn tất</button>
     </div> : <>
       <div className="booking-hotel-summary"><div className="booking-thumb" style={{ backgroundImage: `url('${choice.image}')` }} /><div><strong>{choice.hotelName}</strong><span>{choice.roomName} · {choice.ratePlanName}</span><span>{stayText(choice)}</span></div></div>
@@ -116,15 +116,15 @@ export function CheckoutDialog({ choice, customerId, balance, onClose, onChanged
       <fieldset className="pay-methods">
         <legend>Phương thức thanh toán</legend>
         <label><input type="radio" name="method" checked={method === 'WALLET'} onChange={() => { setMethod('WALLET'); setProblem(null) }} /> <Wallet size={15} /> Ví của tôi · {formatMoney(balance)}</label>
-        <label><input type="radio" name="method" checked={method === 'CARD'} onChange={() => { setMethod('CARD'); setProblem(null) }} /> <CreditCard size={15} /> Thẻ thử (không nhập số thẻ)</label>
-        {method === 'CARD' && <select aria-label="Tình huống thẻ thử" value={scenario} onChange={(event) => { setScenario(event.target.value as CardScenario); setProblem(null) }}>{scenarios.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}
+        <label><input type="radio" name="method" checked={method === 'CARD'} onChange={() => { setMethod('CARD'); setProblem(null) }} /> <CreditCard size={15} /> Thẻ ngân hàng (chưa cần nhập số thẻ)</label>
+        {method === 'CARD' && <select aria-label="Kết quả giao dịch thẻ" value={scenario} onChange={(event) => { setScenario(event.target.value as CardScenario); setProblem(null) }}>{scenarios.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}
       </fieldset>
 
       {short > 0 && <div className="booking-error" role="alert">Ví thiếu {formatMoney(short)}. <button disabled={busy} onClick={() => topUp(suggested)}>Nạp thêm {formatMoney(suggested)}</button></div>}
       {problem && !(problem.code === 'INSUFFICIENT_FUNDS' && short > 0) && <p className="booking-error" role="alert">{problem.message}{problem.code === 'PRICE_CHANGED' && ` Giá mới: ${formatMoney(total)}. Bấm thanh toán lại nếu bạn đồng ý.`}</p>}
 
       <button className="panel-primary" disabled={busy || closed} onClick={pay}>{busy ? 'Đang xử lý…' : `Thanh toán ${formatMoney(total)}`} <ArrowRight size={16} /></button>
-      <p className="demo-disclaimer">Thanh toán mô phỏng. Đơn chưa trả tiền được giữ 15 phút trong mục Đơn đặt phòng.</p>
+      <p className="demo-disclaimer">Đơn chưa thanh toán được giữ 15 phút trong mục Đơn đặt phòng. Giai đoạn thử nghiệm: chưa thu tiền thật.</p>
     </>}
   </section></Overlay>
 }
@@ -169,9 +169,9 @@ export function WalletPanel({ account, onTopUp, onClose }: { account: Account | 
   }
   return <Overlay onClose={onClose}><section className="side-panel" role="dialog" aria-modal="true" aria-labelledby="wallet-title">
     <PanelHeading kicker={account?.customer.name ?? 'TÀI KHOẢN'} id="wallet-title" title="Ví của tôi" onClose={onClose} />
-    <div className="wallet-card"><Wallet size={22} /><span>Số dư ví</span><strong>{formatMoney(account?.customer.balance ?? 0)}</strong><small>Ví mô phỏng</small></div>
+    <div className="wallet-card"><Wallet size={22} /><span>Số dư ví</span><strong>{formatMoney(account?.customer.balance ?? 0)}</strong><small>Dùng để thanh toán đặt phòng</small></div>
     <div className="wallet-topup">
-      <strong>Nạp tiền (mô phỏng)</strong><label htmlFor="wallet-topup-amount">Nhập số tiền muốn nạp</label>
+      <strong>Nạp tiền</strong><label htmlFor="wallet-topup-amount">Nhập số tiền muốn nạp</label>
       <div className="wallet-amount-input"><input id="wallet-topup-amount" type="number" inputMode="numeric" min="10000" step="10000" placeholder="Tối thiểu 10.000 ₫" value={amount || ''} onChange={(event) => setAmount(Number(event.target.value))} /><span>₫</span></div>
       <small className="wallet-input-hint">Từ 10.000 ₫ đến 100.000.000 ₫</small>
       <div className="wallet-suggestions" aria-label="Mức tiền đề xuất">{[500000, 1000000, 2000000, 5000000, 10000000].map((value) => <button type="button" className={amount === value ? 'selected' : ''} key={value} onClick={() => setAmount(value)}>{formatMoney(value)}</button>)}</div>
